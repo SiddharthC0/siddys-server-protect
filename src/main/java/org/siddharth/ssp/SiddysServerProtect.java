@@ -9,33 +9,21 @@ import org.siddharth.ssp.mechanics.behaviour.PlayerBehaviourSystem;
 import org.siddharth.ssp.mechanics.culling.CullingSystem;
 import org.siddharth.ssp.mechanics.logging.LoggingSystem;
 import org.siddharth.ssp.mechanics.logging.RollbackSystem;
+import org.siddharth.ssp.mechanics.worldprotect.WorldProtect;
 import java.util.List;
 public final class SiddysServerProtect extends JavaPlugin {
-
     private LoggingSystem logging;
     private AntiXraySystem antiXray;
     private CullingSystem culling;
     private PlayerBehaviourSystem behaviour;
-
+    private WorldProtect worldProtect;
     private volatile RollbackSystem rollback;
 
     @Override
     public void onEnable() {
-        getLifecycleManager().registerEventHandler(
-                LifecycleEvents.COMMANDS,
-                event -> {
-                    SSPCommands.register(
-                            event.registrar(),
-                            this,
-                            () -> rollback
-                    );
-
-                    event.registrar().register(
-                            "sspbehaviour",
-                            "Inspect player behaviour",
-                            List.of("behaviour"),
-                            new BehaviourCommand(() -> behaviour)
-                    );
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+                    SSPCommands.register(event.registrar(), this, () -> rollback);
+                    event.registrar().register("sspbehaviour", "Inspect player behaviour", List.of("behaviour"), new BehaviourCommand(() -> behaviour));
                 }
         );
 
@@ -43,22 +31,15 @@ public final class SiddysServerProtect extends JavaPlugin {
         logging.start().whenComplete((ignored, exception) -> {
             if (exception != null) {
                 if (isEnabled()) {
-                    getLogger().severe(
-                            "Logging failed to start: " + exception.getMessage()
-                    );
+                    getLogger().severe("Logging failed to start: " + exception.getMessage());
                 }
                 return;
             }
 
             if (!isEnabled()) return;
-
-            BlockChangeRepository repository =
-                    logging.getBlockChangeRepository();
-
+            BlockChangeRepository repository = logging.getBlockChangeRepository();
             if (repository == null) {
-                getLogger().severe(
-                        "Rollback unavailable: block change repository is missing."
-                );
+                getLogger().severe("Rollback unavailable: block change repository is missing.");
                 return;
             }
 
@@ -69,55 +50,33 @@ public final class SiddysServerProtect extends JavaPlugin {
         antiXray = new AntiXraySystem(this);
         antiXray.start().whenComplete((ignored, exception) -> {
             if (exception != null && isEnabled()) {
-                getLogger().severe(
-                        "AntiXray failed to start: " + exception.getMessage()
-                );
+                getLogger().severe("AntiXray failed to start: " + exception.getMessage());
             }
         });
 
         culling = new CullingSystem(this);
-
         try {
             culling.start();
-        } catch (RuntimeException exception) {
-            getLogger().severe(
-                    "Culling failed to start: " + exception.getMessage()
-            );
-        }
+        } catch (RuntimeException exception) {getLogger().severe("Culling failed to start: " + exception.getMessage());}
 
         behaviour = new PlayerBehaviourSystem(this);
-
         try {
             behaviour.start();
-        } catch (RuntimeException exception) {
-            getLogger().severe(
-                    "Behaviour failed to start: " + exception.getMessage()
-            );
-        }
+        } catch (RuntimeException exception) {getLogger().severe("Behaviour failed to start: " + exception.getMessage());}
+
+        worldProtect = new WorldProtect(this);
+        try { worldProtect.start(); }
+        catch (RuntimeException exception) {getLogger().severe("WorldProtect failed to start: " + exception.getMessage());}
+
     }
 
     @Override
     public void onDisable() {
         rollback = null;
-
-        if (behaviour != null) {
-            behaviour.stop();
-            behaviour = null;
-        }
-
-        if (culling != null) {
-            culling.stop();
-            culling = null;
-        }
-
-        if (antiXray != null) {
-            antiXray.stop();
-            antiXray = null;
-        }
-
-        if (logging != null) {
-            logging.stop();
-            logging = null;
-        }
+        if (behaviour != null) {behaviour.stop(); behaviour = null;}
+        if (culling != null) {culling.stop(); culling = null;}
+        if (antiXray != null) {antiXray.stop(); antiXray = null;}
+        if (logging != null) {logging.stop(); logging = null;}
+        if (worldProtect != null) {worldProtect.stop(); worldProtect = null;}
     }
 }
