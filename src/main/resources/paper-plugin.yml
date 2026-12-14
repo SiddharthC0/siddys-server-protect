@@ -1,0 +1,19 @@
+name: SiddysServerProtect
+version: 1.0.0
+main: org.siddharth.ssp.SiddysServerProtect
+description: Protect your server through a performative, easier and better choice.
+api-version: '1.21.11'
+authors:
+  - Siddharth
+
+dependencies:
+  server:
+    SiddysSimplePlugin:
+      load: BEFORE
+      required: true
+      join-classpath: true
+
+permissions:
+  ssp.rollback:
+    description: Allows block rollback operations
+    default: op
