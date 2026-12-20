@@ -11,11 +11,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.siddharth.ssp.mechanics.landclaims.LandClaimCommands;
+import org.siddharth.ssp.mechanics.landclaims.LandClaimSystem;
 import org.siddharth.ssp.mechanics.logging.RollbackSystem;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import org.siddharth.ssp.mechanics.worldprotect.WorldProtect;
+import org.siddharth.ssp.mechanics.worldprotect.WorldProtectCommands;
 
 public final class SSPCommands {
 
@@ -28,24 +32,34 @@ public final class SSPCommands {
     public static void register(
             Commands commands,
             JavaPlugin plugin,
-            Supplier<RollbackSystem> rollbackSupplier
+            Supplier<RollbackSystem> rollbackSupplier,
+            Supplier<LandClaimSystem> landClaimSupplier,
+            Supplier<WorldProtect> worldProtectSupplier
     ) {
+        var root = Commands.literal("ssp")
+                .executes(context -> {
+                    context.getSource().getSender().sendMessage(
+                            "§8§m--------§r §bSSP §8§m--------"
+                    );
+                    context.getSource().getSender().sendMessage(
+                            "§b/ssp rollback <player> <duration> [limit]"
+                    );
+                    context.getSource().getSender().sendMessage(
+                            "§b/ssp rollback preview <player> <duration> [limit]"
+                    );
+                    context.getSource().getSender().sendMessage(
+                            "§b/ssp claim <create|delete|info|trust|untrust|list>"
+                    );
+                    return Command.SINGLE_SUCCESS;
+                })
+                .then(rollbackCommand(plugin, rollbackSupplier));
+
+        LandClaimCommands.register(root, landClaimSupplier);
+        LandClaimCommands.register(root, landClaimSupplier);
+        WorldProtectCommands.register(root, worldProtectSupplier);
+
         commands.register(
-                Commands.literal("ssp")
-                        .executes(context -> {
-                            context.getSource().getSender().sendMessage(
-                                    "§8§m--------§r §bSSP §8§m--------"
-                            );
-                            context.getSource().getSender().sendMessage(
-                                    "§b/ssp rollback <player> <duration> [limit]"
-                            );
-                            context.getSource().getSender().sendMessage(
-                                    "§b/ssp rollback preview <player> <duration> [limit]"
-                            );
-                            return Command.SINGLE_SUCCESS;
-                        })
-                        .then(rollbackCommand(plugin, rollbackSupplier))
-                        .build(),
+                root.build(),
                 "Siddy's Server Protect commands",
                 List.of("ssprotect")
         );

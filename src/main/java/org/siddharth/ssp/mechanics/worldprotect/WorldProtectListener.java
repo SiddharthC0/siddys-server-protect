@@ -59,7 +59,7 @@ public final class WorldProtectListener implements Listener {
         if (damager instanceof Player player) {
             WorldProtect.Rule rule = victim instanceof Player ? WorldProtect.Rule.PVP : WorldProtect.Rule.PVE;
             if (denied(player, victim.getLocation(), rule)) event.setCancelled(true);
-        } else if (damager instanceof org.bukkit.projectiles.Projectile projectile
+        } else if (damager instanceof org.bukkit.entity.Projectile projectile
                 && projectile.getShooter() instanceof Player player) {
             WorldProtect.Rule rule = victim instanceof Player ? WorldProtect.Rule.PVP : WorldProtect.Rule.PVE;
             if (denied(player, victim.getLocation(), rule)) event.setCancelled(true);

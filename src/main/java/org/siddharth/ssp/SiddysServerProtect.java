@@ -7,6 +7,7 @@ import org.siddharth.ssp.logging.repository.BlockChangeRepository;
 import org.siddharth.ssp.mechanics.antixray.AntiXraySystem;
 import org.siddharth.ssp.mechanics.behaviour.PlayerBehaviourSystem;
 import org.siddharth.ssp.mechanics.culling.CullingSystem;
+import org.siddharth.ssp.mechanics.landclaims.LandClaimSystem;
 import org.siddharth.ssp.mechanics.logging.LoggingSystem;
 import org.siddharth.ssp.mechanics.logging.RollbackSystem;
 import org.siddharth.ssp.mechanics.worldprotect.WorldProtect;
@@ -18,15 +19,27 @@ public final class SiddysServerProtect extends JavaPlugin {
     private PlayerBehaviourSystem behaviour;
     private WorldProtect worldProtect;
     private volatile RollbackSystem rollback;
+    private LandClaimSystem landClaims;
 
     @Override
     public void onEnable() {
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-                    SSPCommands.register(event.registrar(), this, () -> rollback);
+
+        // Command registring
+        getLifecycleManager().registerEventHandler(
+                LifecycleEvents.COMMANDS,
+                event -> {
+                    SSPCommands.register(
+                            event.registrar(),
+                            this,
+                            () -> rollback,
+                            this::getLandClaims,
+                            this::getWorldProtect
+                    );
                     event.registrar().register("sspbehaviour", "Inspect player behaviour", List.of("behaviour"), new BehaviourCommand(() -> behaviour));
                 }
         );
 
+        // Logging system
         logging = new LoggingSystem(this);
         logging.start().whenComplete((ignored, exception) -> {
             if (exception != null) {
@@ -37,6 +50,7 @@ public final class SiddysServerProtect extends JavaPlugin {
             }
 
             if (!isEnabled()) return;
+
             BlockChangeRepository repository = logging.getBlockChangeRepository();
             if (repository == null) {
                 getLogger().severe("Rollback unavailable: block change repository is missing.");
@@ -47,36 +61,69 @@ public final class SiddysServerProtect extends JavaPlugin {
             getLogger().info("Rollback system initialized.");
         });
 
+        // Anti-Xray system
         antiXray = new AntiXraySystem(this);
+
         antiXray.start().whenComplete((ignored, exception) -> {
             if (exception != null && isEnabled()) {
-                getLogger().severe("AntiXray failed to start: " + exception.getMessage());
+                getLogger().severe(
+                        "AntiXray failed to start: " + exception.getMessage()
+                );
             }
         });
 
+        // Culling system
         culling = new CullingSystem(this);
+
         try {
             culling.start();
-        } catch (RuntimeException exception) {getLogger().severe("Culling failed to start: " + exception.getMessage());}
+        } catch (RuntimeException exception) {
+            getLogger().severe(
+                    "Culling failed to start: " + exception.getMessage()
+            );
+        }
 
+        // Player behaviour system
         behaviour = new PlayerBehaviourSystem(this);
+
         try {
             behaviour.start();
-        } catch (RuntimeException exception) {getLogger().severe("Behaviour failed to start: " + exception.getMessage());}
+        } catch (RuntimeException exception) {
+            getLogger().severe("Behaviour failed to start: " + exception.getMessage());
+        }
 
+        // WorldProtect system
         worldProtect = new WorldProtect(this);
-        try { worldProtect.start(); }
-        catch (RuntimeException exception) {getLogger().severe("WorldProtect failed to start: " + exception.getMessage());}
+        try {
+            worldProtect.start();
+        } catch (RuntimeException exception) {getLogger().severe("WorldProtect failed to start: " + exception.getMessage());}
 
+        // LandClaims system
+        if (worldProtect != null) {
+            try {
+                landClaims = new LandClaimSystem(this, worldProtect);
+                landClaims.start();
+            } catch (Exception exception) {
+                getLogger().severe("LandClaims failed to start: " + exception.getMessage());
+            }
+        } else {getLogger().severe("WorldProtect failed to start, so LandClaims was disabled too.");}
     }
 
     @Override
     public void onDisable() {
         rollback = null;
-        if (behaviour != null) {behaviour.stop(); behaviour = null;}
-        if (culling != null) {culling.stop(); culling = null;}
-        if (antiXray != null) {antiXray.stop(); antiXray = null;}
-        if (logging != null) {logging.stop(); logging = null;}
-        if (worldProtect != null) {worldProtect.stop(); worldProtect = null;}
+        if (behaviour != null) {behaviour.stop();behaviour = null;}
+        if (culling != null) {culling.stop();culling = null;}
+        if (antiXray != null) {antiXray.stop();antiXray = null;}
+        if (logging != null) {logging.stop();logging = null;}
+        if (landClaims != null) {landClaims.stop();landClaims = null;}
+        if (worldProtect != null) {worldProtect.stop();worldProtect = null;}
+    }
+    public WorldProtect getWorldProtect() {
+        return worldProtect;
+    }
+
+    public LandClaimSystem getLandClaims() {
+        return landClaims;
     }
 }

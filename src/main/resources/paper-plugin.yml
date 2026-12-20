@@ -17,3 +17,18 @@ permissions:
   ssp.rollback:
     description: Allows block rollback operations
     default: op
+  ssp.worldprotect.admin:
+    description: Manage WorldProtect sectors and selection tools.
+    default: op
+  ssp.worldprotect.bypass:
+    description: Bypass WorldProtect protection rules.
+    default: op
+  ssp.landclaims.use:
+    description: Allows players to use LandClaims and view their own claim blocks.
+    default: true
+  ssp.landclaims.admin:
+    description: Allows administration of land claims and claim blocks.
+    default: op
+  ssp.landclaims.bypass:
+    description: Bypasses LandClaims protection.
+    default: op
